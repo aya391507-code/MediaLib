@@ -1,0 +1,71 @@
+﻿@page "/suivi-emprunts"
+@attribute [Authorize(Roles = "Bibliothecaire,Admin")]
+@inject HttpClient Http
+
+<h1>Suivi des emprunts</h1>
+<label>
+    <input type="checkbox" checked="@enRetard" @onchange="Filtrer" /> En retard seulement
+</label>
+<p role="status">@message</p>
+
+@if (emprunts is null)
+{
+    <p>Chargement...</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Livre</th><th>Membre</th><th>Retour prévu</th><th>État</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var e in emprunts)
+            {
+                <tr class="@(e.EnRetard ? "table-danger" : "")">
+                    <td>@e.TitreLivre</td>
+                    <td>@e.Utilisateur</td>
+                    <td>@e.DateRetourPrevue.ToString("dd/MM/yyyy")</td>
+                    <td>
+                        @(e.DateRetourEffective is not null ? "Retourné"
+                                  : e.EnRetard ? "En retard" : "En cours")
+                    </td>
+                    <td>
+                        @if (e.DateRetourEffective is null)
+                        {
+                            <button class="btn btn-sm btn-primary"
+                                    @onclick="() => Retourner(e.Id)">
+                                Retour
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<EmpruntDto>? emprunts;
+    private bool enRetard;
+    private string? message;
+
+    protected override Task OnInitializedAsync() => Charger();
+
+    private async Task Charger() =>
+        emprunts = await Http.GetFromJsonAsync<List<EmpruntDto>>(
+            $"api/emprunts?enRetard={enRetard}");
+
+    private Task Filtrer(ChangeEventArgs args)
+    {
+        enRetard = (bool)args.Value!;
+        return Charger();
+    }
+
+    private async Task Retourner(int id)
+    {
+        var reponse = await Http.PostAsync($"api/emprunts/{id}/retour", null);
+        message = reponse.IsSuccessStatusCode
+            ? "Retour enregistré." : "Le retour a échoué.";
+        await Charger();
+    }
+}

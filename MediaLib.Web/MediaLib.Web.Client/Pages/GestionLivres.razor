@@ -1,0 +1,125 @@
+﻿@page "/gestion/livres"
+@attribute [Authorize(Roles = "Bibliothecaire,Admin")]
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<h1>Gestion des livres</h1>
+<EditForm Model="modele" OnValidSubmit="Enregistrer">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <p>Titre <InputText @bind-Value="modele.Titre" class="form-control" /></p>
+    <p>ISBN <InputText @bind-Value="modele.ISBN" class="form-control" /></p>
+    <p>Résumé <InputTextArea @bind-Value="modele.Resume" class="form-control" /></p>
+    <p>Année <InputNumber @bind-Value="modele.AnneePublication" class="form-control" /></p>
+    <p>Exemplaires <InputNumber @bind-Value="modele.NombreExemplaires" class="form-control" /></p>
+    <p>Couverture (URL) <InputText @bind-Value="modele.CouvertureUrl" class="form-control" /></p>
+    <p>
+        Auteur
+        <InputSelect @bind-Value="modele.AuteurId" class="form-select">
+            <option value="0">Choisir...</option>
+            @foreach (var a in auteurs)
+            {
+                <option value="@a.Id">@a.Prenom @a.Nom</option>
+            }
+        </InputSelect>
+    </p>
+    <p>
+        Catégorie
+        <InputSelect @bind-Value="modele.CategorieId" class="form-select">
+            <option value="0">Choisir...</option>
+            @foreach (var c in categories)
+            {
+                <option value="@c.Id">@c.Libelle</option>
+            }
+        </InputSelect>
+    </p>
+    <button class="btn btn-primary">@(id is null ? "Ajouter" : "Modifier")</button>
+    <button type="button" class="btn btn-secondary" @onclick="Vider">Annuler</button>
+</EditForm>
+<p role="status">@message</p>
+
+<table class="table">
+    @foreach (var l in livres)
+    {
+        <tr>
+            <td>@l.Titre</td>
+            <td>@l.Auteur</td>
+            <td>
+                <button class="btn btn-sm btn-warning" @onclick="() => Editer(l.Id)">Éditer</button>
+                <button class="btn btn-sm btn-danger" @onclick="() => Supprimer(l)">Supprimer</button>
+            </td>
+        </tr>
+    }
+</table>
+<button class="btn btn-secondary" disabled="@(page == 1)"
+        @onclick="() => Aller(page - 1)">
+    Précédent
+</button>
+<button class="btn btn-secondary" disabled="@(page * 10 >= total)"
+        @onclick="() => Aller(page + 1)">
+    Suivant
+</button>
+
+@code {
+    private IReadOnlyList<LivreDto> livres = [];
+    private List<AuteurDto> auteurs = [];
+    private List<CategorieDto> categories = [];
+    private LivreSaisieDto modele = new();
+    private int? id;
+    private int page = 1;
+    private int total;
+    private string? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        auteurs = await Http.GetFromJsonAsync<List<AuteurDto>>("api/auteurs") ?? [];
+        categories = await Http.GetFromJsonAsync<List<CategorieDto>>("api/categories") ?? [];
+        await Aller(1);
+    }
+
+    private async Task Aller(int numero)
+    {
+        var resultat = await Http.GetFromJsonAsync<PageResultat<LivreDto>>(
+            $"api/livres?tri=recent&page={numero}&taillePage=10");
+        livres = resultat!.Elements;
+        total = resultat.Total;
+        page = numero;
+    }
+
+    private void Vider() { id = null; modele = new(); }
+
+    private async Task Editer(int livreId)
+    {
+        var l = await Http.GetFromJsonAsync<LivreDetailDto>($"api/livres/{livreId}");
+        id = livreId;
+        modele = new()
+        {
+            Titre = l!.Titre,
+            ISBN = l.ISBN,
+            Resume = l.Resume,
+            AnneePublication = l.AnneePublication,
+            NombreExemplaires = l.NombreExemplaires,
+            CouvertureUrl = l.CouvertureUrl,
+            AuteurId = l.AuteurId,
+            CategorieId = l.CategorieId
+        };
+    }
+
+    private async Task Enregistrer()
+    {
+        var reponse = id is null
+            ? await Http.PostAsJsonAsync("api/livres", modele)
+            : await Http.PutAsJsonAsync($"api/livres/{id}", modele);
+        message = await reponse.MessageAsync("Enregistré.");
+        if (reponse.IsSuccessStatusCode) Vider();
+        await Aller(page);
+    }
+
+    private async Task Supprimer(LivreDto l)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Supprimer « {l.Titre} » ?")) return;
+        var reponse = await Http.DeleteAsync($"api/livres/{l.Id}");
+        message = await reponse.MessageAsync("Supprimé.");
+        await Aller(page);
+    }
+}

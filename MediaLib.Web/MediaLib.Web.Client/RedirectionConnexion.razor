@@ -1,0 +1,15 @@
+﻿@inject NavigationManager Nav
+
+<p>Accès refusé.</p>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? Etat { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if ((await Etat!).User.Identity?.IsAuthenticated == true) return;
+
+        var retour = Uri.EscapeDataString(Nav.ToBaseRelativePath(Nav.Uri));
+        Nav.NavigateTo($"connexion?returnUrl={retour}");
+    }
+}

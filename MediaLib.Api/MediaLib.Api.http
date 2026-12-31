@@ -1,0 +1,37 @@
+@url = https://localhost:7192
+
+### 1. Connexion
+POST {{url}}/api/auth/connexion
+Content-Type: application/json
+
+{
+  "email": "admin@medialib.tn",
+  "motDePasse": "Test1234!"
+}
+
+### 2. Profil : collez l'accessToken à la place de COLLEZ_ICI
+GET {{url}}/api/auth/moi
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJNZWRpYUxpYi5XZWIiLCJpc3MiOiJNZWRpYUxpYi5BcGkiLCJleHAiOjE3OTg3MTA3NTUsInN1YiI6Ijk0ZDVhNjA3LTY5OWItNGJiYy05ODVjLWExNjUxNzM2Nzc3NCIsImVtYWlsIjoiYWRtaW5AbWVkaWFsaWIudG4iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3OTg3MDk4NTUsIm5iZiI6MTc5ODcwOTg1NX0.duTF4kVmL__Bqv9a3jaYRwKL_-PANp8SvD0jyuUZQzY
+### Emprunter
+POST {{url}}/api/emprunts
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJNZWRpYUxpYi5XZWIiLCJpc3MiOiJNZWRpYUxpYi5BcGkiLCJleHAiOjE3OTg3MTA3NTUsInN1YiI6Ijk0ZDVhNjA3LTY5OWItNGJiYy05ODVjLWExNjUxNzM2Nzc3NCIsImVtYWlsIjoiYWRtaW5AbWVkaWFsaWIudG4iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3OTg3MDk4NTUsIm5iZiI6MTc5ODcwOTg1NX0.duTF4kVmL__Bqv9a3jaYRwKL_-PANp8SvD0jyuUZQzY
+Content-Type: application/json
+
+{ "livreId": 1 }
+
+### Mes emprunts
+GET {{url}}/api/emprunts/moi
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJNZWRpYUxpYi5XZWIiLCJpc3MiOiJNZWRpYUxpYi5BcGkiLCJleHAiOjE3OTg3MTA3NTUsInN1YiI6Ijk0ZDVhNjA3LTY5OWItNGJiYy05ODVjLWExNjUxNzM2Nzc3NCIsImVtYWlsIjoiYWRtaW5AbWVkaWFsaWIudG4iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3OTg3MDk4NTUsIm5iZiI6MTc5ODcwOTg1NX0.duTF4kVmL__Bqv9a3jaYRwKL_-PANp8SvD0jyuUZQzY
+### Créer une catégorie : attendu 201
+POST {{url}}/api/categories
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJNZWRpYUxpYi5XZWIiLCJpc3MiOiJNZWRpYUxpYi5BcGkiLCJleHAiOjE3OTg3MTA3NTUsInN1YiI6Ijk0ZDVhNjA3LTY5OWItNGJiYy05ODVjLWExNjUxNzM2Nzc3NCIsImVtYWlsIjoiYWRtaW5AbWVkaWFsaWIudG4iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3OTg3MDk4NTUsIm5iZiI6MTc5ODcwOTg1NX0.duTF4kVmL__Bqv9a3jaYRwKL_-PANp8SvD0jyuUZQzY
+Content-Type: application/json
+
+{ "libelle": "Poésie" }
+
+### Supprimer un auteur lié à des livres : attendu 409
+DELETE {{url}}/api/auteurs/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJNZWRpYUxpYi5XZWIiLCJpc3MiOiJNZWRpYUxpYi5BcGkiLCJleHAiOjE3OTg3MTA3NTUsInN1YiI6Ijk0ZDVhNjA3LTY5OWItNGJiYy05ODVjLWExNjUxNzM2Nzc3NCIsImVtYWlsIjoiYWRtaW5AbWVkaWFsaWIudG4iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3OTg3MDk4NTUsIm5iZiI6MTc5ODcwOTg1NX0.duTF4kVmL__Bqv9a3jaYRwKL_-PANp8SvD0jyuUZQzY
+### Liste des utilisateurs : attendu 200
+GET {{url}}/api/utilisateurs
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJNZWRpYUxpYi5XZWIiLCJpc3MiOiJNZWRpYUxpYi5BcGkiLCJleHAiOjE3OTg3MTA3NTUsInN1YiI6Ijk0ZDVhNjA3LTY5OWItNGJiYy05ODVjLWExNjUxNzM2Nzc3NCIsImVtYWlsIjoiYWRtaW5AbWVkaWFsaWIudG4iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3OTg3MDk4NTUsIm5iZiI6MTc5ODcwOTg1NX0.duTF4kVmL__Bqv9a3jaYRwKL_-PANp8SvD0jyuUZQzY

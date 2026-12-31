@@ -1,0 +1,63 @@
+﻿<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">MediaLib.Web</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="nav flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="catalogue">Catalogue</NavLink>
+        </div>
+        <AuthorizeView Roles="Membre,Bibliothecaire,Admin">
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="mes-emprunts">Mes emprunts</NavLink>
+            </div>
+        </AuthorizeView>
+        <AuthorizeView Roles="Bibliothecaire,Admin">
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="suivi-emprunts">Suivi des emprunts</NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="gestion/livres">Gérer les livres</NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="gestion/auteurs">Gérer les auteurs</NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="gestion/categories">Gérer les catégories</NavLink>
+            </div>
+        </AuthorizeView>
+        <AuthorizeView Roles="Admin">
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="admin">Administration</NavLink>
+            </div>
+        </AuthorizeView>
+        <AuthorizeView>
+            <Authorized>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="profil">Mon profil</NavLink>
+                </div>
+                <div class="nav-item px-3 text-white">@context.User.Identity?.Name</div>
+                <div class="nav-item px-3">
+                    <button class="nav-link btn btn-link" @onclick="Deconnexion">Déconnexion</button>
+                </div>
+            </Authorized>
+            <NotAuthorized>
+                <div class="nav-item px-3"><a class="nav-link" href="connexion">Connexion</a></div>
+            </NotAuthorized>
+        </AuthorizeView>
+    </nav>
+</div>
+@inject SessionService Session
+
+@code {
+    private Task Deconnexion() => Session.DeconnecterAsync();
+}

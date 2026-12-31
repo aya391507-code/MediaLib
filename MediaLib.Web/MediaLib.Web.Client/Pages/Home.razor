@@ -1,0 +1,31 @@
+﻿@page "/"
+@inject HttpClient Http
+
+<h1>MediaLib</h1>
+<p>Bienvenue à la médiathèque : consultez le catalogue et empruntez vos livres en ligne.</p>
+
+<h3>Derniers livres ajoutés</h3>
+@if (livres is null)
+{
+    <p>Chargement...</p>
+}
+else
+{
+    <ul>
+        @foreach (var l in livres)
+        {
+            <li><a href="livres/@l.Id">@l.Titre</a> (@l.Auteur)</li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<LivreDto>? livres;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var page = await Http.GetFromJsonAsync<PageResultat<LivreDto>>(
+            "api/livres?tri=recent&taillePage=5");
+        livres = page!.Elements;
+    }
+}

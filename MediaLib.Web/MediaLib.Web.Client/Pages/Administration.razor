@@ -1,0 +1,64 @@
+﻿@page "/admin"
+@attribute [Authorize(Roles = "Admin")]
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<h1>Administration des utilisateurs</h1>
+<p role="status">@message</p>
+
+<table class="table">
+    <thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>État</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var u in utilisateurs)
+        {
+            <tr @key="u">
+                <td>@u.Prenom @u.Nom</td>
+                <td>@u.Email</td>
+                <td>
+                    <select class="form-select" value="@u.Roles.FirstOrDefault()"
+                            @onchange="e => ChangerRole(u, (string)e.Value!)">
+                        <option value="Membre">Membre</option>
+                        <option value="Bibliothecaire">Bibliothécaire</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </td>
+                <td>@(u.Actif ? "Actif" : "Désactivé")</td>
+                <td>
+                    <button class="btn btn-sm @(u.Actif ? "btn-danger" : "btn-success")"
+                            @onclick="() => Basculer(u)">
+                        @(u.Actif ? "Désactiver" : "Activer")
+                    </button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<UtilisateurDto> utilisateurs = [];
+    private string? message;
+
+    protected override Task OnInitializedAsync() => Charger();
+
+    private async Task Charger() =>
+        utilisateurs = await Http.GetFromJsonAsync<List<UtilisateurDto>>("api/utilisateurs") ?? [];
+
+    private async Task ChangerRole(UtilisateurDto u, string role)
+    {
+        var reponse = await Http.PutAsJsonAsync($"api/utilisateurs/{u.Id}/role",
+            new RoleDto { Role = role });
+        message = await reponse.MessageAsync("Rôle modifié.");
+        await Charger();
+    }
+
+    private async Task Basculer(UtilisateurDto u)
+    {
+        var action = u.Actif ? "Désactiver" : "Activer";
+        if (!await JS.InvokeAsync<bool>("confirm", $"{action} le compte {u.Email} ?")) return;
+
+        var reponse = await Http.PutAsJsonAsync($"api/utilisateurs/{u.Id}/activation",
+            new ActivationDto { Actif = !u.Actif });
+        message = await reponse.MessageAsync("Compte mis à jour.");
+        await Charger();
+    }
+}

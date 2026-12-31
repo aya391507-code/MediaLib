@@ -1,0 +1,67 @@
+﻿@page "/gestion/auteurs"
+@attribute [Authorize(Roles = "Bibliothecaire,Admin")]
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<h1>Gestion des auteurs</h1>
+<EditForm Model="modele" OnValidSubmit="Enregistrer">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <p>Nom <InputText @bind-Value="modele.Nom" class="form-control" /></p>
+    <p>Prénom <InputText @bind-Value="modele.Prenom" class="form-control" /></p>
+    <p>Biographie <InputTextArea @bind-Value="modele.Biographie" class="form-control" /></p>
+    <button class="btn btn-primary">@(id is null ? "Ajouter" : "Modifier")</button>
+    <button type="button" class="btn btn-secondary" @onclick="Vider">Annuler</button>
+</EditForm>
+<p role="status">@message</p>
+
+<table class="table">
+    @foreach (var a in auteurs)
+    {
+        <tr>
+            <td>@a.Prenom @a.Nom</td>
+            <td>
+                <button class="btn btn-sm btn-warning" @onclick="() => Editer(a)">Éditer</button>
+                <button class="btn btn-sm btn-danger" @onclick="() => Supprimer(a)">Supprimer</button>
+            </td>
+        </tr>
+    }
+</table>
+
+@code {
+    private List<AuteurDto> auteurs = [];
+    private AuteurSaisieDto modele = new();
+    private int? id;
+    private string? message;
+
+    protected override Task OnInitializedAsync() => Charger();
+
+    private async Task Charger() =>
+        auteurs = await Http.GetFromJsonAsync<List<AuteurDto>>("api/auteurs") ?? [];
+
+    private void Vider() { id = null; modele = new(); }
+
+    private void Editer(AuteurDto a)
+    {
+        id = a.Id;
+        modele = new() { Nom = a.Nom, Prenom = a.Prenom, Biographie = a.Biographie };
+    }
+
+    private async Task Enregistrer()
+    {
+        var reponse = id is null
+            ? await Http.PostAsJsonAsync("api/auteurs", modele)
+            : await Http.PutAsJsonAsync($"api/auteurs/{id}", modele);
+        message = await reponse.MessageAsync("Enregistré.");
+        if (reponse.IsSuccessStatusCode) Vider();
+        await Charger();
+    }
+
+    private async Task Supprimer(AuteurDto a)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Supprimer {a.Prenom} {a.Nom} ?")) return;
+        var reponse = await Http.DeleteAsync($"api/auteurs/{a.Id}");
+        message = await reponse.MessageAsync("Supprimé.");
+        await Charger();
+    }
+}

@@ -1,0 +1,35 @@
+﻿@page "/profil"
+@attribute [Authorize]
+@inject HttpClient Http
+
+<h1>Mon profil</h1>
+<p>E-mail : @email</p>
+
+<EditForm Model="modele" OnValidSubmit="Enregistrer">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <p>Nom <InputText @bind-Value="modele.Nom" class="form-control" /></p>
+    <p>Prénom <InputText @bind-Value="modele.Prenom" class="form-control" /></p>
+    <button class="btn btn-primary">Enregistrer</button>
+</EditForm>
+<p role="status">@message</p>
+
+@code {
+    private readonly ProfilSaisieDto modele = new();
+    private string? email;
+    private string? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var profil = await Http.GetFromJsonAsync<ProfilDto>("api/auth/moi");
+        email = profil!.Email;
+        modele.Nom = profil.Nom;
+        modele.Prenom = profil.Prenom;
+    }
+
+    private async Task Enregistrer()
+    {
+        var reponse = await Http.PutAsJsonAsync("api/auth/moi", modele);
+        message = await reponse.MessageAsync("Profil enregistré.");
+    }
+}

@@ -1,0 +1,67 @@
+﻿@page "/livres/{Id:int}"
+@using System.Text.Json
+@inject HttpClient Http
+
+@if (introuvable)
+{
+    <p>Livre introuvable.</p>
+}
+else if (livre is null)
+{
+    <p>Chargement...</p>
+}
+else
+{
+    <h1>@livre.Titre</h1>
+    <p>@livre.Auteur, @livre.AnneePublication (@livre.Categorie)</p>
+    <p>ISBN : @livre.ISBN</p>
+    <p>@livre.Resume</p>
+    <p>Disponibles : @livre.NombreDisponibles / @livre.NombreExemplaires</p>
+
+    <AuthorizeView>
+        <Authorized>
+            <button class="btn btn-primary" disabled="@(livre.NombreDisponibles == 0)"
+                    @onclick="Emprunter">
+                Emprunter
+            </button>
+        </Authorized>
+        <NotAuthorized><p>Connectez-vous pour emprunter ce livre.</p></NotAuthorized>
+    </AuthorizeView>
+    <p role="status">@message</p>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private LivreDetailDto? livre;
+    private bool introuvable;
+    private string? message;
+
+    protected override Task OnParametersSetAsync() => Charger();
+
+    private async Task Charger()
+    {
+        var reponse = await Http.GetAsync($"api/livres/{Id}");
+        introuvable = !reponse.IsSuccessStatusCode;
+        if (!introuvable)
+            livre = await reponse.Content.ReadFromJsonAsync<LivreDetailDto>();
+    }
+
+    private async Task Emprunter()
+    {
+        var reponse = await Http.PostAsJsonAsync("api/emprunts",
+            new CreerEmpruntDto { LivreId = Id });
+
+        if (reponse.IsSuccessStatusCode)
+            message = "Emprunt enregistré pour 21 jours.";
+        else if (reponse.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            var erreur = await reponse.Content.ReadFromJsonAsync<JsonElement>();
+            message = erreur.GetProperty("title").GetString();
+        }
+        else
+            message = "Emprunt impossible. Reconnectez-vous et réessayez.";
+
+        await Charger();
+    }
+}

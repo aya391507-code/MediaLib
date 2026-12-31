@@ -1,0 +1,65 @@
+﻿@page "/gestion/categories"
+@attribute [Authorize(Roles = "Bibliothecaire,Admin")]
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<h1>Gestion des catégories</h1>
+<EditForm Model="modele" OnValidSubmit="Enregistrer">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <p>Libellé <InputText @bind-Value="modele.Libelle" class="form-control" /></p>
+    <button class="btn btn-primary">@(id is null ? "Ajouter" : "Modifier")</button>
+    <button type="button" class="btn btn-secondary" @onclick="Vider">Annuler</button>
+</EditForm>
+<p role="status">@message</p>
+
+<table class="table">
+    @foreach (var c in categories)
+    {
+        <tr>
+            <td>@c.Libelle</td>
+            <td>
+                <button class="btn btn-sm btn-warning" @onclick="() => Editer(c)">Éditer</button>
+                <button class="btn btn-sm btn-danger" @onclick="() => Supprimer(c)">Supprimer</button>
+            </td>
+        </tr>
+    }
+</table>
+
+@code {
+    private List<CategorieDto> categories = [];
+    private CategorieSaisieDto modele = new();
+    private int? id;
+    private string? message;
+
+    protected override Task OnInitializedAsync() => Charger();
+
+    private async Task Charger() =>
+        categories = await Http.GetFromJsonAsync<List<CategorieDto>>("api/categories") ?? [];
+
+    private void Vider() { id = null; modele = new(); }
+
+    private void Editer(CategorieDto c)
+    {
+        id = c.Id;
+        modele = new() { Libelle = c.Libelle };
+    }
+
+    private async Task Enregistrer()
+    {
+        var reponse = id is null
+            ? await Http.PostAsJsonAsync("api/categories", modele)
+            : await Http.PutAsJsonAsync($"api/categories/{id}", modele);
+        message = await reponse.MessageAsync("Enregistré.");
+        if (reponse.IsSuccessStatusCode) Vider();
+        await Charger();
+    }
+
+    private async Task Supprimer(CategorieDto c)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Supprimer « {c.Libelle} » ?")) return;
+        var reponse = await Http.DeleteAsync($"api/categories/{c.Id}");
+        message = await reponse.MessageAsync("Supprimé.");
+        await Charger();
+    }
+}

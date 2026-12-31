@@ -1,0 +1,29 @@
+﻿@page "/inscription"
+@inject SessionService Session
+@inject NavigationManager Nav
+
+<h1>Inscription</h1>
+<EditForm Model="modele" OnValidSubmit="Valider">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <p>Nom <InputText @bind-Value="modele.Nom" class="form-control" /></p>
+    <p>Prénom <InputText @bind-Value="modele.Prenom" class="form-control" /></p>
+    <p>E-mail <InputText @bind-Value="modele.Email" class="form-control" /></p>
+    <p>
+        Mot de passe
+        <InputText type="password" @bind-Value="modele.MotDePasse" class="form-control" />
+    </p>
+    <button class="btn btn-primary">S'inscrire</button>
+</EditForm>
+<p class="text-danger">@erreur</p>
+
+@code {
+    private readonly InscriptionDto modele = new();
+    private string? erreur;
+
+    private async Task Valider()
+    {
+        erreur = await Session.InscrireAsync(modele);
+        if (erreur is null) Nav.NavigateTo("connexion");
+    }
+}

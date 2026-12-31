@@ -1,0 +1,55 @@
+﻿@page "/mes-emprunts"
+@attribute [Authorize(Roles = "Membre,Bibliothecaire,Admin")]
+@inject HttpClient Http
+
+<h1>Mes emprunts</h1>
+
+@if (emprunts is null)
+{
+    <p>Chargement...</p>
+}
+else
+{
+    <h3>En cours</h3>
+    <table class="table">
+        <thead><tr><th>Livre</th><th>Emprunté le</th><th>Retour prévu</th></tr></thead>
+        <tbody>
+            @foreach (var e in emprunts.Where(e => e.DateRetourEffective is null))
+            {
+                <tr class="@(e.EnRetard ? "table-danger" : "")">
+                    <td>@e.TitreLivre</td>
+                    <td>@e.DateEmprunt.ToString("dd/MM/yyyy")</td>
+                    <td>
+                        @e.DateRetourPrevue.ToString("dd/MM/yyyy")
+                        @if (e.EnRetard)
+                        {
+                            <strong> EN RETARD</strong>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h3>Historique</h3>
+    <table class="table">
+        <thead><tr><th>Livre</th><th>Emprunté le</th><th>Retourné le</th></tr></thead>
+        <tbody>
+            @foreach (var e in emprunts.Where(e => e.DateRetourEffective is not null))
+            {
+                <tr>
+                    <td>@e.TitreLivre</td>
+                    <td>@e.DateEmprunt.ToString("dd/MM/yyyy")</td>
+                    <td>@e.DateRetourEffective?.ToString("dd/MM/yyyy")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<EmpruntDto>? emprunts;
+
+    protected override async Task OnInitializedAsync() =>
+        emprunts = await Http.GetFromJsonAsync<List<EmpruntDto>>("api/emprunts/moi");
+}

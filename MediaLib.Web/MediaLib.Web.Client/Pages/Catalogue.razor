@@ -1,0 +1,81 @@
+﻿@page "/catalogue"
+@inject HttpClient Http
+
+<h1>Catalogue</h1>
+
+<div class="d-flex gap-2 mb-3">
+    <input @bind="recherche" class="form-control" placeholder="Titre ou auteur" />
+    <select @bind="categorieId" class="form-select">
+        <option value="">Toutes les catégories</option>
+        @foreach (var c in categories)
+        {
+            <option value="@c.Id">@c.Libelle</option>
+        }
+    </select>
+    <select @bind="tri" class="form-select">
+        <option value="titre">Titre</option>
+        <option value="auteur">Auteur</option>
+        <option value="annee">Année</option>
+    </select>
+    <label><input type="checkbox" @bind="desc" /> Décroissant</label>
+    <button class="btn btn-primary" @onclick="() => Charger(1)">Rechercher</button>
+</div>
+
+@if (resultat is null)
+{
+    <p>Chargement...</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Titre</th><th>Auteur</th><th>Catégorie</th><th>Année</th><th>Disponibles</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var l in resultat.Elements)
+            {
+                <tr>
+                    <td><a href="livres/@l.Id">@l.Titre</a></td>
+                    <td>@l.Auteur</td>
+                    <td>@l.Categorie</td>
+                    <td>@l.AnneePublication</td>
+                    <td>@l.NombreDisponibles</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    var pages = Math.Max(1, (int)Math.Ceiling(resultat.Total / 10.0));
+    <button class="btn btn-secondary" disabled="@(resultat.Page <= 1)"
+            @onclick="() => Charger(resultat.Page - 1)">
+        Précédent
+    </button>
+    <span class="mx-2">Page @resultat.Page / @pages (@resultat.Total livres)</span>
+    <button class="btn btn-secondary" disabled="@(resultat.Page >= pages)"
+            @onclick="() => Charger(resultat.Page + 1)">
+        Suivant
+    </button>
+}
+
+@code {
+    private List<CategorieDto> categories = [];
+    private PageResultat<LivreDto>? resultat;
+    private string recherche = "";
+    private int? categorieId;
+    private string tri = "titre";
+    private bool desc;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await Http.GetFromJsonAsync<List<CategorieDto>>("api/categories") ?? [];
+        await Charger(1);
+    }
+
+    private async Task Charger(int page)
+    {
+        resultat = await Http.GetFromJsonAsync<PageResultat<LivreDto>>(
+            $"api/livres?recherche={Uri.EscapeDataString(recherche)}" +
+            $"&categorieId={categorieId}&tri={tri}" +
+            $"&desc={desc}&page={page}&taillePage=10");
+    }
+}
